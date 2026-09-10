@@ -64,6 +64,14 @@ func getBackingServices() (*backingServices, error) {
 	return back, bErr
 }
 
+// maxNetworkAttempts bounds the check-create-check loop below. It is a
+// small number on purpose: every attempt past the first means another
+// process created the network between our lookup and our create, and the
+// iteration after that one finds it. A run that cannot converge in this
+// many is not losing a race, it is talking to a docker that will not keep
+// the network.
+const maxNetworkAttempts = 10
+
 func createBackingServices() (*backingServices, error) {
 	pool, err := dockertest.NewPool("")
 	if err != nil {
@@ -80,7 +88,30 @@ func createBackingServices() (*backingServices, error) {
 		services: make(map[string]BackingService),
 	}
 
-	for b.network == nil {
+	// Check, then create, then look again. The loop is the whole point:
+	// the network is shared by every test binary on the machine, and
+	// `go test ./...` starts as many of them at once as it has
+	// parallelism for, so two processes reaching the create together is
+	// the ordinary case rather than the unlucky one. The loser gets
+	// docker's 409 - "network with name eltest already exists" - which
+	// is not a failure to bootstrap but a report that somebody else did
+	// it, and the next iteration's lookup is what turns that into the
+	// network to use.
+	//
+	// Bounded, so that a docker that refuses to create the network for
+	// any OTHER reason still fails the suite instead of spinning. The
+	// last create error is what it fails with: by then the lookup has
+	// also said the network is not there, so the create is the half that
+	// explains why.
+	var createErr error
+
+	for attempt := 0; b.network == nil; attempt++ {
+		if attempt > maxNetworkAttempts {
+			return nil, fmt.Errorf(
+				"create eltest network, %d attempts: %w",
+				attempt, createErr)
+		}
+
 		networks, err := b.pool.NetworksByName("eltest")
 		if err != nil {
 			return nil, fmt.Errorf("check for eltest network: %w", err)
@@ -93,10 +124,7 @@ func createBackingServices() (*backingServices, error) {
 			break
 		}
 
-		_, err = b.pool.CreateNetwork("eltest")
-		if err != nil {
-			return nil, fmt.Errorf("create eltest network: %w", err)
-		}
+		_, createErr = b.pool.CreateNetwork("eltest")
 	}
 
 	return &b, nil

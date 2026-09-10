@@ -4,6 +4,21 @@ Everything from v0.4.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
+## [v0.4.3] - 2026-09-10
+
+**Bug fix (parallel test binaries):** bootstrapping no longer fails when two
+test binaries create the shared docker network at the same moment. The
+check-create-check loop treated docker's `409 network with name eltest
+already exists` as a hard error and returned it, when a 409 is the report
+that another process won the race and the next iteration's lookup is what
+resolves it. `go test ./...` starts as many test binaries as it has
+parallelism for and they all bootstrap at once, so a suite with more than one
+package that uses eltest could fail on a cold machine with
+`bootstrap postgres ...: create eltest network: API error (409)` in every
+package but one — most visibly in CI, where the network never exists to
+begin with. The loop now retries, bounded at ten attempts, and reports the
+last create error if it cannot converge.
+
 ## [v0.4.2] - 2026-09-07
 
 **Bug fix (container-to-minio S3 access):** the minio container is named again,
