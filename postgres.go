@@ -14,6 +14,8 @@ import (
 	"github.com/ory/dockertest/v3/docker"
 )
 
+const postgresRepo = "ghcr.io/ttab/elephant-images/postgres"
+
 const (
 	Postgres15_2 = "15.2"
 	Postgres17_6 = "17.6-alpine3.22"
@@ -37,7 +39,8 @@ type Postgres struct {
 func (pg *Postgres) getPostgresURI(user, database string) string {
 	return fmt.Sprintf(
 		"postgres://%[1]s:%[1]s@localhost:%[3]s/%[2]s",
-		user, database, pg.res.GetPort("5432/tcp"))
+		user, database, pg.res.GetPort("5432/tcp"),
+	)
 }
 
 func (pg *Postgres) getContainerPostgresURI(user, database string) string {
@@ -45,7 +48,8 @@ func (pg *Postgres) getContainerPostgresURI(user, database string) string {
 
 	return fmt.Sprintf(
 		"postgres://%[1]s:%[1]s@%[3]s:5432/%[2]s",
-		user, database, hostname)
+		user, database, hostname,
+	)
 }
 
 type PGEnvironment struct {
@@ -90,8 +94,10 @@ func (pg *Postgres) Database(
 		Must(t, err, "close admin connection")
 	}()
 
-	sane := strings.ToLower(sanitizeExp.ReplaceAllString(
-		t.Name()+"_"+name, "_"),
+	sane := strings.ToLower(
+		sanitizeExp.ReplaceAllString(
+			t.Name()+"_"+name, "_",
+		),
 	)
 
 	_, err = adminConn.Exec(ctx, fmt.Sprintf(`
@@ -132,7 +138,7 @@ CREATE ROLE %q WITH LOGIN PASSWORD '%s' REPLICATION`,
 
 func (pg *Postgres) SetUp(pool *dockertest.Pool, network *dockertest.Network) error {
 	res, err := pool.RunWithOptions(&dockertest.RunOptions{
-		Repository: "postgres",
+		Repository: postgresRepo,
 		Tag:        pg.tag,
 		Env: []string{
 			"POSTGRES_USER=" + pgAdminUser,
@@ -186,7 +192,8 @@ func (pg *Postgres) Purge(pool *dockertest.Pool) error {
 	err := pool.Purge(pg.res)
 	if err != nil {
 		return fmt.Errorf(
-			"failed to purge postgres container: %w", err)
+			"failed to purge postgres container: %w", err,
+		)
 	}
 
 	return nil

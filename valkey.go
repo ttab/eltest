@@ -11,13 +11,9 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-const (
-	// ValkeyRepo is the upstream Valkey image. Valkey is a community
-	// fork of Redis kept under the BSD 3-clause license and exposes
-	// the same RESP protocol, so applications targeting Redis work
-	// unchanged.
-	ValkeyRepo = "valkey/valkey"
+const valkeyRepo = "ghcr.io/ttab/elephant-images/valkey"
 
+const (
 	Valkey8_0 = "8.0"
 	Valkey8_1 = "8.1"
 )
@@ -75,7 +71,7 @@ func (v *Valkey) getContainerAddr() string {
 
 func (v *Valkey) SetUp(pool *dockertest.Pool, network *dockertest.Network) error {
 	res, err := pool.RunWithOptions(&dockertest.RunOptions{
-		Repository: ValkeyRepo,
+		Repository: valkeyRepo,
 		Tag:        v.tag,
 		NetworkID:  network.Network.ID,
 	}, func(hc *docker.HostConfig) {

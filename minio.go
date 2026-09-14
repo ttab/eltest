@@ -14,6 +14,8 @@ import (
 	"github.com/ory/dockertest/v3/docker"
 )
 
+const minioRepo = "ghcr.io/ttab/elephant-images/minio"
+
 const (
 	Minio202302 = "RELEASE.2023-02-22T18-23-45Z"
 	Minio202509 = "RELEASE.2025-09-07T16-13-09Z"
@@ -116,7 +118,7 @@ func (m *Minio) SetUp(pool *dockertest.Pool, network *dockertest.Network) error 
 	name := "minio-" + hex.EncodeToString(suffix[:])
 
 	res, err := pool.RunWithOptions(&dockertest.RunOptions{
-		Repository: "minio/minio",
+		Repository: minioRepo,
 		Tag:        m.tag,
 		Cmd:        []string{"server", "/data"},
 		Name:       name,
@@ -164,7 +166,8 @@ func (m *Minio) Purge(pool *dockertest.Pool) error {
 	err := pool.Purge(m.res)
 	if err != nil {
 		return fmt.Errorf(
-			"failed to purge minio container: %w", err)
+			"failed to purge minio container: %w", err,
+		)
 	}
 
 	return nil
