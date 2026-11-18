@@ -8,6 +8,11 @@ pull requests hold the detail.
 
 Changes:
 
+- New `MinioRustFS1_0_6` tag for `NewMinio`, which runs RustFS from the
+  mirrored `rustfs/rustfs:1.0.6` image. MinIO has withdrawn its container
+  images, so the existing MinIO tags are the last that will be mirrored;
+  RustFS takes the same `minioadmin` credentials and `Environment()` is
+  unchanged, so a suite moves over by changing the constant.
 - New `PostgresPGV18` tag for `NewPostgres`, which runs Postgres 18 with the
   pgvector extension available, from the mirrored `pgvector/pgvector:pg18`
   image.

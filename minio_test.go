@@ -12,7 +12,22 @@ import (
 )
 
 func TestMinio(t *testing.T) {
-	minioSvc := eltest.NewMinio(t, eltest.Minio202509)
+	versions := []string{
+		eltest.Minio202509,
+		eltest.MinioRustFS1_0_6,
+	}
+
+	for _, tag := range versions {
+		t.Run(tag, func(t *testing.T) {
+			testMinioRoundTrip(t, tag)
+		})
+	}
+}
+
+func testMinioRoundTrip(t *testing.T, tag string) {
+	t.Helper()
+
+	minioSvc := eltest.NewMinio(t, tag)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	t.Cleanup(cancel)

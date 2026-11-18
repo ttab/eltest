@@ -14,12 +14,32 @@ import (
 	"github.com/ory/dockertest/v3/docker"
 )
 
-const minioRepo = "ghcr.io/ttab/elephant-images/minio"
-
 const (
-	Minio202302 = "RELEASE.2023-02-22T18-23-45Z"
-	Minio202509 = "RELEASE.2025-09-07T16-13-09Z"
+	minioRepo  = "ghcr.io/ttab/elephant-images/minio"
+	rustfsRepo = "ghcr.io/ttab/elephant-images/rustfs"
 )
+
+// Tags for [NewMinio]. MinIO no longer publishes container images, so the
+// MinIO tags are the last ones that will ever be mirrored. MinioRustFS1_0_6
+// runs RustFS, an S3-compatible server, in their place: the [Minio] it
+// returns has the same endpoints and credentials.
+const (
+	Minio202302      = "RELEASE.2023-02-22T18-23-45Z"
+	Minio202509      = "RELEASE.2025-09-07T16-13-09Z"
+	MinioRustFS1_0_6 = "rustfs:1.0.6"
+)
+
+// minioImageRef splits a minio tag into the repository and image tag to run,
+// and reports whether the image is RustFS. A tag prefixed with "rustfs:" names
+// an image in the RustFS repository, any other tag one in the MinIO
+// repository.
+func minioImageRef(tag string) (string, string, bool) {
+	if rustfsTag, ok := strings.CutPrefix(tag, "rustfs:"); ok {
+		return rustfsRepo, rustfsTag, true
+	}
+
+	return minioRepo, tag, false
+}
 
 func NewMinio(t T, tag string) *Minio {
 	m, err := Bootstrap("minio-"+tag, &Minio{
@@ -117,13 +137,28 @@ func (m *Minio) SetUp(pool *dockertest.Pool, network *dockertest.Network) error 
 
 	name := "minio-" + hex.EncodeToString(suffix[:])
 
-	res, err := pool.RunWithOptions(&dockertest.RunOptions{
-		Repository: minioRepo,
-		Tag:        m.tag,
+	repo, tag, isRustFS := minioImageRef(m.tag)
+
+	opts := dockertest.RunOptions{
+		Repository: repo,
+		Tag:        tag,
 		Cmd:        []string{"server", "/data"},
 		Name:       name,
 		NetworkID:  network.Network.ID,
-	}, func(hc *docker.HostConfig) {
+	}
+
+	if isRustFS {
+		// The RustFS entrypoint serves /data by default, and takes its
+		// root credentials from the environment rather than defaulting
+		// to minioadmin.
+		opts.Cmd = nil
+		opts.Env = []string{
+			"RUSTFS_ACCESS_KEY=" + minioID,
+			"RUSTFS_SECRET_KEY=" + minioSecret,
+		}
+	}
+
+	res, err := pool.RunWithOptions(&opts, func(hc *docker.HostConfig) {
 		hc.AutoRemove = true
 	})
 	if err != nil {

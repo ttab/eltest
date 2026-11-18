@@ -48,6 +48,13 @@ func TestContainerImages(t *testing.T) {
 			},
 		},
 		{
+			name: "rustfs",
+			want: "1.0.6",
+			image: func(t T) string {
+				return NewMinio(t, MinioRustFS1_0_6).res.Container.Config.Image
+			},
+		},
+		{
 			name: "opensearch",
 			want: OpenSearch2_19,
 			image: func(t T) string {

@@ -23,3 +23,12 @@ service moves between major versions by changing the constant it passes:
 ``` go
 pg := eltest.NewPostgres(t, eltest.Postgres18_6)
 ```
+
+S3 works the same way. MinIO no longer publishes container images, so
+`NewMinio` can also run [RustFS](https://github.com/rustfs/rustfs), an
+S3-compatible server, with the same endpoints and `minioadmin` credentials.
+Moving a suite over is a change of constant:
+
+``` go
+s3 := eltest.NewMinio(t, eltest.MinioRustFS1_0_6)
+```
