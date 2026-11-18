@@ -14,13 +14,28 @@ import (
 	"github.com/ory/dockertest/v3/docker"
 )
 
-const postgresRepo = "ghcr.io/ttab/elephant-images/postgres"
+const (
+	postgresRepo = "ghcr.io/ttab/elephant-images/postgres"
+	pgvectorRepo = "ghcr.io/ttab/elephant-images/pgvector"
+)
 
 const (
-	Postgres15_2 = "15.2"
-	Postgres17_6 = "17.6-alpine3.22"
-	Postgres18_6 = "18.6-alpine3.24"
+	Postgres15_2  = "15.2"
+	Postgres17_6  = "17.6-alpine3.22"
+	Postgres18_6  = "18.6-alpine3.24"
+	PostgresPGV18 = "pgvector:pg18"
 )
+
+// imageRef splits a postgres tag into the repository and image tag to run. A
+// tag prefixed with "pgvector:" names an image in the pgvector repository,
+// any other tag one in the plain postgres repository.
+func imageRef(tag string) (string, string) {
+	if pgvTag, ok := strings.CutPrefix(tag, "pgvector:"); ok {
+		return pgvectorRepo, pgvTag
+	}
+
+	return postgresRepo, tag
+}
 
 func NewPostgres(t T, tag string) *Postgres {
 	pg, err := Bootstrap("postgres-"+tag, &Postgres{
@@ -137,9 +152,11 @@ CREATE ROLE %q WITH LOGIN PASSWORD '%s' REPLICATION`,
 }
 
 func (pg *Postgres) SetUp(pool *dockertest.Pool, network *dockertest.Network) error {
+	repo, tag := imageRef(pg.tag)
+
 	res, err := pool.RunWithOptions(&dockertest.RunOptions{
-		Repository: postgresRepo,
-		Tag:        pg.tag,
+		Repository: repo,
+		Tag:        tag,
 		Env: []string{
 			"POSTGRES_USER=" + pgAdminUser,
 			"POSTGRES_PASSWORD=" + pgAdminUser,

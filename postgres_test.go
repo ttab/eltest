@@ -16,6 +16,7 @@ func TestPostgres(t *testing.T) {
 	versions := []string{
 		eltest.Postgres17_6,
 		eltest.Postgres18_6,
+		eltest.PostgresPGV18,
 	}
 
 	for _, tag := range versions {

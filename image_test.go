@@ -34,6 +34,13 @@ func TestContainerImages(t *testing.T) {
 			},
 		},
 		{
+			name: "pgvector",
+			want: "pg18",
+			image: func(t T) string {
+				return NewPostgres(t, PostgresPGV18).res.Container.Config.Image
+			},
+		},
+		{
 			name: "minio",
 			want: Minio202509,
 			image: func(t T) string {

@@ -4,7 +4,24 @@ Everything from v0.4.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
-## [v0.4.3] - 2026-09-10
+## [v0.6.0] - Unreleased
+
+Changes:
+
+- New `PostgresPGV18` tag for `NewPostgres`, which runs Postgres 18 with the
+  pgvector extension available, from the mirrored `pgvector/pgvector:pg18`
+  image.
+
+## [v0.5.0] - 2026-09-14
+
+**Breaking:** the exported `ValkeyRepo` constant is gone. Code that named it
+has to drop the reference; the repository a container runs from is no longer
+configurable.
+
+**Behaviour change (container images):** Postgres, MinIO and Valkey now run
+from TT's mirror at `ghcr.io/ttab/elephant-images/` rather than from Docker
+Hub, so test runs no longer hit Docker Hub's pull rate limits. The tags are
+unchanged, and a tag that is not mirrored there fails to pull.
 
 **Bug fix (parallel test binaries):** bootstrapping no longer fails when two
 test binaries create the shared docker network at the same moment. The
