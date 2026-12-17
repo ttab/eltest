@@ -4,12 +4,12 @@ Everything from v0.4.0 onwards is documented here; earlier releases are not
 reconstructed. The entries are derived from the release tags, and the linked
 pull requests hold the detail.
 
-## [v0.6.1] - Unreleased
+## [v0.6.1] - 2026-12-17
 
 Changes:
 
 - Dependency upgrades: pgx to v5.13.0, minio-go to v7.4.1 and go-redis to
-  v9.24.1.
+  v9.24.1. (#21)
 
 ## [v0.6.0] - 2026-11-18
 
